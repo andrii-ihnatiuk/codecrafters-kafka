@@ -7,10 +7,10 @@ using CodeCraftersKafka.Util;
 
 TcpListener server = new TcpListener(IPAddress.Any, 9092);
 server.Start();
-using var client = await server.AcceptTcpClientAsync();
+using TcpClient client = await server.AcceptTcpClientAsync();
 Console.WriteLine($"Client connected from {client.Client.RemoteEndPoint}.");
 
-await using var stream = client.GetStream();
+await using NetworkStream stream = client.GetStream();
 
 int messageSize = await ReadMessageSize(stream);
 byte[] requestBuffer = new byte[messageSize];
@@ -23,10 +23,11 @@ IKafkaRequestHandler handler = KafkaRequestHandlerFactory
 IKafkaResponse response = handler.Handle(request);
 response.Header.CorrelationId = request.Header.CorrelationId;
 
-byte[] messageSizeBuffer = new byte[4];
-BinaryPrimitives.WriteInt32BigEndian(messageSizeBuffer, response.SizeInBytes);
-await stream.WriteAsync(messageSizeBuffer);
-await stream.WriteAsync(response.ToBytesArray());
+byte[] responseBuffer = new byte[sizeof(int) + response.SizeInBytes];
+BinaryPrimitives.WriteInt32BigEndian(responseBuffer, response.SizeInBytes);
+response.WriteBytes(responseBuffer.AsSpan()[sizeof(int)..]);
+
+await stream.WriteAsync(responseBuffer);
 return;
 
 async Task<int> ReadMessageSize(NetworkStream requestStream)

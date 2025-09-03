@@ -7,4 +7,6 @@ public interface IKafkaResponseBody
 	int SizeInBytes { get; }
 
 	public ErrorCode ErrorCode { get; set; }
+
+	public void WriteBytes(Span<byte> buffer);
 }

@@ -13,11 +13,14 @@ public class KafkaResponse<TBody> : IKafkaResponse where TBody : IKafkaResponseB
 
 	public int SizeInBytes => KafkaResponseHeader.SizeInBytes + Body.SizeInBytes;
 
-	public byte[] ToBytesArray()
+	public void WriteBytes(Span<byte> buffer)
 	{
-		MemoryStream memoryStream = new MemoryStream(SizeInBytes + sizeof(int));
-		memoryStream.Write(Header.ToBytesArray());
+		if (buffer.Length < SizeInBytes)
+		{
+			throw new ArgumentException($"Buffer must be at least {SizeInBytes} bytes long.", nameof(buffer));
+		}
 
-		return memoryStream.ToArray();
+		Header.WriteBytes(buffer[..KafkaResponseHeader.SizeInBytes]);
+		Body.WriteBytes(buffer.Slice(KafkaResponseHeader.SizeInBytes, Body.SizeInBytes));
 	}
 }

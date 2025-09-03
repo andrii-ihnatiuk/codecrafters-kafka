@@ -10,5 +10,5 @@ public interface IKafkaResponse
 
 	public int SizeInBytes { get; }
 
-	public byte[] ToBytesArray();
+	public void WriteBytes(Span<byte> buffer);
 }

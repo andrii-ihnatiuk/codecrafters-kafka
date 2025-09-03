@@ -8,11 +8,13 @@ public class KafkaResponseHeader
 
 	public static int SizeInBytes => sizeof(int);
 
-	public byte[] ToBytesArray()
+	public void WriteBytes(Span<byte> buffer)
 	{
-		byte[] bytes = new byte[SizeInBytes];
-		BinaryPrimitives.WriteInt32BigEndian(bytes, CorrelationId);
+		if (buffer.Length < SizeInBytes)
+		{
+			throw new ArgumentException($"Buffer must be at least {SizeInBytes} bytes long.", nameof(buffer));
+		}
 
-		return bytes;
+		BinaryPrimitives.WriteInt32BigEndian(buffer, CorrelationId);
 	}
 }
