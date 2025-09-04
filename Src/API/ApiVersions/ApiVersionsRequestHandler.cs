@@ -4,28 +4,48 @@ using CodeCraftersKafka.Headers;
 
 namespace CodeCraftersKafka.API.ApiVersions;
 
-public class ApiVersionsRequestHandler : IKafkaRequestHandler<ApiVersionsResponse>
+public class ApiVersionsRequestHandler : IKafkaRequestHandler<ApiVersionsRequest, ApiVersionsResponse>
 {
-	public KafkaResponse<ApiVersionsResponse> Handle(KafkaRequest request)
+	public ApiVersionsResponse Handle(KafkaRequest<ApiVersionsRequest> request)
 	{
-		var response = new KafkaResponse<ApiVersionsResponse>()
+		var response = new ApiVersionsResponse()
 		{
-			Header = new KafkaResponseHeader(),
-			Body = new ApiVersionsResponse()
+			SupportedApiVersions = GetSupportedApiVersions()
 		};
 
 		if (!IsSupportedApiVersion(request.Header.RequestApiVersion))
 		{
-			response.Body.ErrorCode = ErrorCode.UnsupportedVersion;
+			response.ErrorCode = ErrorCode.UnsupportedVersion;
 		}
 
 		return response;
+	}
+
+	public IKafkaResponseBody Handle(KafkaRequest<IKafkaRequestBody> request)
+	{
+		if (request.Body is not ApiVersionsRequest apiVersionsRequest)
+		{
+			throw new ArgumentException("Invalid request body type.", nameof(request));
+		}
+
+		return Handle(new KafkaRequest<ApiVersionsRequest>(request.Header, apiVersionsRequest));
+	}
+
+	private static ApiVersionModel[] GetSupportedApiVersions()
+	{
+		return
+		[
+			new ApiVersionModel()
+			{
+				ApiKey = ApiKey.ApiVersions,
+				MaxVersion = 4,
+				MinVersion = 1
+			}
+		];
 	}
 
 	private static bool IsSupportedApiVersion(int version)
 	{
 		return version is >= 0 and <= 4;
 	}
-
-	IKafkaResponse IKafkaRequestHandler.Handle(KafkaRequest request) => Handle(request);
 }

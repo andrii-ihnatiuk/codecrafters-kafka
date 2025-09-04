@@ -4,7 +4,7 @@ namespace CodeCraftersKafka.Headers;
 
 public class KafkaResponseHeader
 {
-	public int CorrelationId { get; set; }
+	public required int CorrelationId { get; init; }
 
 	public static int SizeInBytes => sizeof(int);
 

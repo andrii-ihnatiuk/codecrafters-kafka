@@ -3,7 +3,7 @@ using CodeCraftersKafka.Headers;
 
 namespace CodeCraftersKafka;
 
-public class KafkaResponse<TBody> : IKafkaResponse where TBody : IKafkaResponseBody
+public readonly struct KafkaResponse<TBody> : IKafkaResponse where TBody : IKafkaResponseBody
 {
 	public required KafkaResponseHeader Header { get; init; }
 

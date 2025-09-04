@@ -1,18 +1,23 @@
 ﻿using System.Buffers.Binary;
+using System.Text;
+using CodeCraftersKafka.API.ApiVersions;
+using CodeCraftersKafka.Contracts;
 using CodeCraftersKafka.Headers;
 
 namespace CodeCraftersKafka.Util;
 
 public static class KafkaRequestParser
 {
-	public static KafkaRequest Parse(ReadOnlySpan<byte> bytes)
+	public static KafkaRequest<IKafkaRequestBody> Parse(ReadOnlySpan<byte> bytes)
 	{
-		KafkaRequest request = new KafkaRequest
-		{
-			Header = ParseHeader(bytes, out int processedBytes)
-		};
+		KafkaRequestHeader header = ParseHeader(bytes, out int headerBytesCount);
+		IKafkaRequestBody body = ParseBody(bytes[headerBytesCount..], header, out int _);
 
-		return request;
+		return new KafkaRequest<IKafkaRequestBody>
+		{
+			Header = header,
+			Body = body
+		};
 	}
 
 	private static KafkaRequestHeader ParseHeader(ReadOnlySpan<byte> bytes, out int processedBytes)
@@ -23,23 +28,37 @@ public static class KafkaRequestParser
 		header.RequestApiKey = BinaryPrimitives.ReadInt16BigEndian(bytes);
 		offset += sizeof(short);
 
-		header.RequestApiVersion = BinaryPrimitives.ReadInt16BigEndian(bytes.Slice(offset, 2));
+		header.RequestApiVersion = BinaryPrimitives.ReadInt16BigEndian(bytes.Slice(offset, sizeof(short)));
 		offset += sizeof(short);
 
-		header.CorrelationId = BinaryPrimitives.ReadInt32BigEndian(bytes.Slice(offset, 4));
+		header.CorrelationId = BinaryPrimitives.ReadInt32BigEndian(bytes.Slice(offset, sizeof(int)));
 		offset += sizeof(int);
 
-		short clientIdLen = BinaryPrimitives.ReadInt16BigEndian(bytes.Slice(offset, 2));
+		short clientIdLen = BinaryPrimitives.ReadInt16BigEndian(bytes.Slice(offset, sizeof(short)));
 		offset += sizeof(short);
 
 		if (clientIdLen != -1)
 		{
-			header.ClientId = BinaryPrimitives.ReadInt32BigEndian(bytes.Slice(offset, 4)).ToString();
-			offset += sizeof(int);
+			header.ClientId = Encoding.UTF8.GetString(bytes.Slice(offset, clientIdLen));
+			offset += clientIdLen;
 		}
 
-		processedBytes = offset;
+		processedBytes = offset + 1; // +1 for the tag buffer which we do not use
 
 		return header;
+	}
+
+	private static IKafkaRequestBody ParseBody(
+		ReadOnlySpan<byte> bytes,
+		KafkaRequestHeader header,
+		out int processedBytes)
+	{
+		IKafkaRequestBody body = header.RequestApiKey switch
+		{
+			18 => ApiVersionsRequest.Parse(bytes, header.RequestApiVersion, out processedBytes),
+			_ => throw new NotSupportedException($"API key {header.RequestApiKey} is not supported.")
+		};
+
+		return body;
 	}
 }

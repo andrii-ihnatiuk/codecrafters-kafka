@@ -1,11 +1,13 @@
 ﻿namespace CodeCraftersKafka.Contracts;
 
-public interface IKafkaRequestHandler<TBody> : IKafkaRequestHandler where TBody : IKafkaResponseBody
+public interface IKafkaRequestHandler<TRequest, out TResponse> : IKafkaRequestHandler
+	where TResponse : IKafkaResponseBody
+	where TRequest : IKafkaRequestBody
 {
-	new KafkaResponse<TBody> Handle(KafkaRequest request);
+	TResponse Handle(KafkaRequest<TRequest> request);
 }
 
 public interface IKafkaRequestHandler
 {
-	IKafkaResponse Handle(KafkaRequest request);
+	IKafkaResponseBody Handle(KafkaRequest<IKafkaRequestBody> request);
 }
