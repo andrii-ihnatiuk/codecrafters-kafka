@@ -2,5 +2,6 @@
 
 public enum ApiKey : short
 {
-	ApiVersions = 18
+	ApiVersions = 18,
+	DescribeTopicPartitions = 75
 }

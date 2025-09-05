@@ -39,6 +39,12 @@ public class ApiVersionsRequestHandler : IKafkaRequestHandler<ApiVersionsRequest
 				ApiKey = ApiKey.ApiVersions,
 				MaxVersion = 4,
 				MinVersion = 1
+			},
+			new ApiVersionModel()
+			{
+				ApiKey = ApiKey.DescribeTopicPartitions,
+				MaxVersion = 0,
+				MinVersion = 0
 			}
 		];
 	}
