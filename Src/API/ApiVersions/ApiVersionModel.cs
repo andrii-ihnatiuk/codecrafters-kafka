@@ -3,13 +3,13 @@ using CodeCraftersKafka.Constants;
 
 namespace CodeCraftersKafka.API.ApiVersions;
 
-public struct ApiVersionModel
+public readonly struct ApiVersionModel
 {
-	public ApiKey ApiKey { get; set; }
+	public ApiKey ApiKey { get; init; }
 
-	public short MinVersion { get; set; }
+	public short MinVersion { get; init; }
 
-	public short MaxVersion { get; set; }
+	public short MaxVersion { get; init; }
 
 	public static int SizeInBytes => sizeof(ApiKey)
 									 + sizeof(short)

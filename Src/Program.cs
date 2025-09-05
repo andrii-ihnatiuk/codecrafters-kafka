@@ -17,7 +17,6 @@ while (true)
 	_ = Task.Run(() => HandleClientConnectionAsync(client));
 }
 
-
 async Task HandleClientConnectionAsync(TcpClient tcpClient)
 {
 	using TcpClient client = tcpClient;
@@ -25,37 +24,10 @@ async Task HandleClientConnectionAsync(TcpClient tcpClient)
 
 	while (true)
 	{
-		byte[] requestBuffer;
+		Memory<byte> requestBuffer;
 		try
 		{
-			int bytesRead = 0;
-			int messageSize = 4; // First read the size of the message
-			requestBuffer = new byte[messageSize];
-			bool hasReadMessageSize = false;
-
-			while (bytesRead < messageSize)
-			{
-				int read = await stream.ReadAsync(requestBuffer.AsMemory(bytesRead, messageSize - bytesRead));
-				if (read == 0)
-				{
-					break;
-				}
-
-				bytesRead += read;
-				if (!hasReadMessageSize && bytesRead == messageSize)
-				{
-					messageSize = BinaryPrimitives.ReadInt32BigEndian(requestBuffer);
-					bytesRead = 0; // reset for reading the actual message
-					requestBuffer = new byte[messageSize];
-					hasReadMessageSize = true;
-				}
-			}
-
-			if (bytesRead < messageSize)
-			{
-				Console.WriteLine("Client disconnected.");
-				break;
-			}
+			requestBuffer = await ReadClientRequestAsync(stream);
 		}
 		catch (Exception ex)
 		{
@@ -63,7 +35,7 @@ async Task HandleClientConnectionAsync(TcpClient tcpClient)
 			break;
 		}
 
-		KafkaRequest<IKafkaRequestBody> request = KafkaRequestParser.Parse(requestBuffer);
+		KafkaRequest<IKafkaRequestBody> request = KafkaRequestParser.Parse(requestBuffer.Span);
 		IKafkaRequestHandler handler = KafkaRequestHandlerFactory
 			.CreateHandler(request.Header.RequestApiKey, request.Header.RequestApiVersion);
 
@@ -80,6 +52,37 @@ async Task HandleClientConnectionAsync(TcpClient tcpClient)
 
 		await stream.WriteAsync(responseBuffer);
 	}
+}
 
-	client.Close();
+async Task<Memory<byte>> ReadClientRequestAsync(NetworkStream stream)
+{
+	int bytesRead = 0;
+	int messageSize = 4; // First read the size of the message
+	Memory<byte> buffer = new byte[messageSize];
+	bool hasReadMessageSize = false;
+
+	while (bytesRead < messageSize)
+	{
+		int read = await stream.ReadAsync(buffer.Slice(bytesRead, messageSize - bytesRead));
+		if (read == 0)
+		{
+			break;
+		}
+
+		bytesRead += read;
+		if (!hasReadMessageSize && bytesRead == messageSize)
+		{
+			messageSize = BinaryPrimitives.ReadInt32BigEndian(buffer.Span);
+			bytesRead = 0; // reset for reading the actual message
+			buffer = new byte[messageSize];
+			hasReadMessageSize = true;
+		}
+	}
+
+	if (bytesRead < messageSize)
+	{
+		throw new Exception("Client disconnected");
+	}
+
+	return buffer;
 }

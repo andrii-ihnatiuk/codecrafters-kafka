@@ -2,7 +2,7 @@
 
 namespace CodeCraftersKafka.Headers;
 
-public class KafkaResponseHeader
+public readonly struct KafkaResponseHeader
 {
 	public required int CorrelationId { get; init; }
 

@@ -1,6 +1,5 @@
 ﻿using CodeCraftersKafka.Constants;
 using CodeCraftersKafka.Contracts;
-using CodeCraftersKafka.Headers;
 
 namespace CodeCraftersKafka.API.ApiVersions;
 
