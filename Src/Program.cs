@@ -6,49 +6,70 @@ using CodeCraftersKafka.Contracts;
 using CodeCraftersKafka.Headers;
 using CodeCraftersKafka.Util;
 
-TcpListener server = new TcpListener(IPAddress.Any, 9092);
+using TcpListener server = new TcpListener(IPAddress.Any, 9092);
 server.Start();
+
 using TcpClient client = await server.AcceptTcpClientAsync();
 Console.WriteLine($"Client connected from {client.Client.RemoteEndPoint}.");
 
 await using NetworkStream stream = client.GetStream();
 
-int messageSize = await ReadMessageSize(stream);
-byte[] requestBuffer = new byte[messageSize];
-await stream.ReadExactlyAsync(requestBuffer, 0, requestBuffer.Length);
-
-KafkaRequest<IKafkaRequestBody> request = KafkaRequestParser.Parse(requestBuffer);
-IKafkaRequestHandler handler = KafkaRequestHandlerFactory
-	.CreateHandler(request.Header.RequestApiKey, request.Header.RequestApiVersion);
-
-IKafkaResponseBody responseBody = handler.Handle(request);
-var response = new KafkaResponse<IKafkaResponseBody>()
+while (true)
 {
-	Header = new KafkaResponseHeader { CorrelationId = request.Header.CorrelationId },
-	Body = responseBody
-};
-
-byte[] responseBuffer = new byte[sizeof(int) + response.SizeInBytes];
-BinaryPrimitives.WriteInt32BigEndian(responseBuffer, response.SizeInBytes);
-response.WriteBytes(responseBuffer.AsSpan()[sizeof(int)..]);
-
-await stream.WriteAsync(responseBuffer);
-return;
-
-async Task<int> ReadMessageSize(NetworkStream requestStream)
-{
-	byte[] sizeBuffer = new byte[4];
-	int bytesRead = 0;
-	while (bytesRead < 4)
+	byte[] requestBuffer;
+	try
 	{
-		int read = await requestStream.ReadAsync(sizeBuffer.AsMemory(bytesRead, 4 - bytesRead));
-		if (read == 0)
+		int bytesRead = 0;
+		int messageSize = 4; // First read the size of the message
+		requestBuffer = new byte[messageSize];
+		bool hasReadMessageSize = false;
+
+		while (bytesRead < messageSize)
 		{
-			throw new Exception("Connection closed before reading message size.");
+			int read = await stream.ReadAsync(requestBuffer.AsMemory(bytesRead, messageSize - bytesRead));
+			if (read == 0)
+			{
+				break;
+			}
+
+			bytesRead += read;
+			if (!hasReadMessageSize && bytesRead == messageSize)
+			{
+				messageSize = BinaryPrimitives.ReadInt32BigEndian(requestBuffer);
+				bytesRead = 0; // reset for reading the actual message
+				requestBuffer = new byte[messageSize];
+				hasReadMessageSize = true;
+			}
 		}
 
-		bytesRead += read;
+		if (bytesRead < messageSize)
+		{
+			Console.WriteLine("Client disconnected.");
+			break;
+		}
+	}
+	catch (Exception ex)
+	{
+		Console.Error.WriteLine($"Error reading from stream: {ex.Message}");
+		break;
 	}
 
-	return BinaryPrimitives.ReadInt32BigEndian(sizeBuffer);
+	KafkaRequest<IKafkaRequestBody> request = KafkaRequestParser.Parse(requestBuffer);
+	IKafkaRequestHandler handler = KafkaRequestHandlerFactory
+		.CreateHandler(request.Header.RequestApiKey, request.Header.RequestApiVersion);
+
+	IKafkaResponseBody responseBody = handler.Handle(request);
+	var response = new KafkaResponse<IKafkaResponseBody>()
+	{
+		Header = new KafkaResponseHeader { CorrelationId = request.Header.CorrelationId },
+		Body = responseBody
+	};
+
+	byte[] responseBuffer = new byte[sizeof(int) + response.SizeInBytes];
+	BinaryPrimitives.WriteInt32BigEndian(responseBuffer, response.SizeInBytes);
+	response.WriteBytes(responseBuffer.AsSpan()[sizeof(int)..]);
+
+	await stream.WriteAsync(responseBuffer);
 }
+
+client.Close();
