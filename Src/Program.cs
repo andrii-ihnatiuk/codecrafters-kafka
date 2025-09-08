@@ -3,7 +3,6 @@ using System.Net;
 using System.Net.Sockets;
 using CodeCraftersKafka;
 using CodeCraftersKafka.Contracts;
-using CodeCraftersKafka.Headers;
 using CodeCraftersKafka.Util;
 
 using TcpListener server = new TcpListener(IPAddress.Any, 9092);
@@ -39,12 +38,7 @@ async Task HandleClientConnectionAsync(TcpClient tcpClient)
 		IKafkaRequestHandler handler = KafkaRequestHandlerFactory
 			.CreateHandler(request.Header.RequestApiKey, request.Header.RequestApiVersion);
 
-		IKafkaResponseBody responseBody = handler.Handle(request);
-		var response = new KafkaResponse<IKafkaResponseBody>()
-		{
-			Header = new KafkaResponseHeader { CorrelationId = request.Header.CorrelationId },
-			Body = responseBody
-		};
+		IKafkaResponse<IKafkaResponseBody> response = handler.Handle(request);
 
 		byte[] responseBuffer = new byte[sizeof(int) + response.SizeInBytes];
 		BinaryPrimitives.WriteInt32BigEndian(responseBuffer, response.SizeInBytes);

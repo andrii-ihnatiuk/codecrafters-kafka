@@ -1,5 +1,5 @@
 ﻿using System.Diagnostics.CodeAnalysis;
-using CodeCraftersKafka.Headers;
+using CodeCraftersKafka.Headers.Request;
 
 namespace CodeCraftersKafka;
 

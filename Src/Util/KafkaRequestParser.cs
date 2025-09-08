@@ -1,8 +1,10 @@
 ﻿using System.Buffers.Binary;
 using System.Text;
 using CodeCraftersKafka.API.ApiVersions;
+using CodeCraftersKafka.API.DescribeTopicPartitions.Request;
+using CodeCraftersKafka.Constants;
 using CodeCraftersKafka.Contracts;
-using CodeCraftersKafka.Headers;
+using CodeCraftersKafka.Headers.Request;
 
 namespace CodeCraftersKafka.Util;
 
@@ -25,7 +27,7 @@ public static class KafkaRequestParser
 		KafkaRequestHeader header = new KafkaRequestHeader();
 
 		int offset = 0;
-		header.RequestApiKey = BinaryPrimitives.ReadInt16BigEndian(bytes);
+		header.RequestApiKey = (ApiKey)BinaryPrimitives.ReadInt16BigEndian(bytes);
 		offset += sizeof(short);
 
 		header.RequestApiVersion = BinaryPrimitives.ReadInt16BigEndian(bytes.Slice(offset, sizeof(short)));
@@ -55,7 +57,8 @@ public static class KafkaRequestParser
 	{
 		IKafkaRequestBody body = header.RequestApiKey switch
 		{
-			18 => ApiVersionsRequest.Parse(bytes, header.RequestApiVersion, out processedBytes),
+			ApiKey.ApiVersions => ApiVersionsRequest.Parse(bytes, header.RequestApiVersion, out processedBytes),
+			ApiKey.DescribeTopicPartitions => DescribeTopicPartitionsRequest.Parse(bytes, header.RequestApiVersion, out processedBytes),
 			_ => throw new NotSupportedException($"API key {header.RequestApiKey} is not supported.")
 		};
 

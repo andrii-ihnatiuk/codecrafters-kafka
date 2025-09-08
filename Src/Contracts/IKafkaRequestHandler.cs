@@ -1,13 +1,13 @@
 ﻿namespace CodeCraftersKafka.Contracts;
 
 public interface IKafkaRequestHandler<TRequest, out TResponse> : IKafkaRequestHandler
-	where TResponse : IKafkaResponseBody
 	where TRequest : IKafkaRequestBody
+	where TResponse : IKafkaResponseBody
 {
-	TResponse Handle(KafkaRequest<TRequest> request);
+	IKafkaResponse<TResponse> Handle(KafkaRequest<TRequest> request);
 }
 
 public interface IKafkaRequestHandler
 {
-	IKafkaResponseBody Handle(KafkaRequest<IKafkaRequestBody> request);
+	IKafkaResponse<IKafkaResponseBody> Handle(KafkaRequest<IKafkaRequestBody> request);
 }

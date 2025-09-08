@@ -10,7 +10,7 @@ public partial class ApiVersionsRequest : IKafkaRequestBody
 	public string ClientSoftwareVersion { get; init; } = string.Empty;
 }
 
-public partial class ApiVersionsRequest
+public partial class ApiVersionsRequest : IKafkaRequestBodyParser
 {
 	public static IKafkaRequestBody Parse(ReadOnlySpan<byte> bytes, short apiVersion, out int processedBytes)
 	{

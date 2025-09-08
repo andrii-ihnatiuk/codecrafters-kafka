@@ -1,8 +1,10 @@
-﻿namespace CodeCraftersKafka.Headers;
+﻿using CodeCraftersKafka.Constants;
+
+namespace CodeCraftersKafka.Headers.Request;
 
 public class KafkaRequestHeader
 {
-	public short RequestApiKey { get; set; }
+	public ApiKey RequestApiKey { get; set; }
 
 	public short RequestApiVersion { get; set; }
 

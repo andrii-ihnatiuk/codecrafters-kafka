@@ -1,26 +1,31 @@
 ﻿using CodeCraftersKafka.Constants;
 using CodeCraftersKafka.Contracts;
+using CodeCraftersKafka.Headers.Response;
 
 namespace CodeCraftersKafka.API.ApiVersions;
 
 public class ApiVersionsRequestHandler : IKafkaRequestHandler<ApiVersionsRequest, ApiVersionsResponse>
 {
-	public ApiVersionsResponse Handle(KafkaRequest<ApiVersionsRequest> request)
+	public IKafkaResponse<ApiVersionsResponse> Handle(KafkaRequest<ApiVersionsRequest> request)
 	{
-		var response = new ApiVersionsResponse()
+		var response = new KafkaResponse<ApiVersionsResponse>()
 		{
-			SupportedApiVersions = GetSupportedApiVersions()
+			Header = new KafkaResponseHeader(request.Header.CorrelationId),
+			Body = new ApiVersionsResponse
+			{
+				SupportedApiVersions = GetSupportedApiVersions()
+			}
 		};
 
 		if (!IsSupportedApiVersion(request.Header.RequestApiVersion))
 		{
-			response.ErrorCode = ErrorCode.UnsupportedVersion;
+			response.Body.ErrorCode = ErrorCode.UnsupportedVersion;
 		}
 
 		return response;
 	}
 
-	public IKafkaResponseBody Handle(KafkaRequest<IKafkaRequestBody> request)
+	public IKafkaResponse<IKafkaResponseBody> Handle(KafkaRequest<IKafkaRequestBody> request)
 	{
 		if (request.Body is not ApiVersionsRequest apiVersionsRequest)
 		{

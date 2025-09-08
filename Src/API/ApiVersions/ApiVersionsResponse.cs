@@ -17,7 +17,7 @@ public class ApiVersionsResponse : IKafkaResponseBody
 
 	public int ThrottleTimeMs { get; set; }
 
-	public void WriteBytes(Span<byte> buffer)
+	public int WriteBytes(Span<byte> buffer)
 	{
 		if (buffer.Length < SizeInBytes)
 		{
@@ -40,5 +40,7 @@ public class ApiVersionsResponse : IKafkaResponseBody
 		offset += sizeof(int);
 
 		buffer[offset] = 0; // tag buffer
+
+		return offset;
 	}
 }

@@ -1,12 +1,12 @@
-﻿using CodeCraftersKafka.Headers;
+﻿using CodeCraftersKafka.Headers.Response;
 
 namespace CodeCraftersKafka.Contracts;
 
-public interface IKafkaResponse
+public interface IKafkaResponse<out TBody> where TBody : IKafkaResponseBody
 {
 	public KafkaResponseHeader Header { get; init; }
 
-	public IKafkaResponseBody Body { get; }
+	public TBody Body { get; }
 
 	public int SizeInBytes { get; }
 
